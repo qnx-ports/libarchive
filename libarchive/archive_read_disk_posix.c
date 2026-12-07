@@ -2147,7 +2147,12 @@ tree_reopen(struct tree *t, const char *path, int restore_time)
 	tree_push(t, path, 0, 0, 0, NULL);
 	t->stack->flags = needsFirstVisit;
 	t->maxOpenCount = t->openCount = 1;
-	t->initial_dir_fd = open(".", O_RDONLY | O_CLOEXEC);
+	#ifdef __QNXNTO__
+		t->initial_dir_fd = open(".",
+			O_RDONLY | O_CLOEXEC | O_DIRECTORY);
+	#else
+		t->initial_dir_fd = open(".", O_RDONLY | O_CLOEXEC);
+	#endif
 #if defined(O_PATH) || defined(O_SEARCH) || \
  (defined(__FreeBSD__) && defined(O_EXEC))
 	/*
@@ -2209,9 +2214,16 @@ tree_ascend(struct tree *t)
 	if (te->flags & isDirLink)
 		new_fd = te->symlink_parent_fd;
 	else {
-		new_fd = open_on_current_dir(t, "..", O_RDONLY | O_CLOEXEC);
-		__archive_ensure_cloexec_flag(new_fd);
-	}
+	#ifdef __QNXNTO__
+		new_fd = open_on_current_dir(t, "..",
+			O_RDONLY | O_CLOEXEC | O_DIRECTORY);
+	#else
+		new_fd = open_on_current_dir(t, "..",
+			O_RDONLY | O_CLOEXEC);
+	#endif
+
+    __archive_ensure_cloexec_flag(new_fd);
+}
 	if (new_fd < 0) {
 		t->tree_errno = errno;
 		r = TREE_ERROR_FATAL;
